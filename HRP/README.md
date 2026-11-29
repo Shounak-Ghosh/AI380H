@@ -650,9 +650,11 @@ faithfulness, clarity and readability. The separate saved-prose analysis remains
 
 The study tests whether SHAP grounding improves mathematical faithfulness, whether verified delivery affects readability, and how the two outcomes vary together. An optional secondary study examines whether counterintuitive synthetic attributions are harder to explain faithfully. Both studies use saved explanations and model references from the frozen Experiment 2 and 3 benchmarks. The primary sample uses a fixed seed to select eight complete matched admissions from each of three saved risk strata. Each admission contributes one A, B and C delivery. The optional synthetic sample keeps both variants of each fictional profile together and uses each variant's model reference.
 
-One project-familiar reviewer rates the 72 blinded explanations. The local review tool collects clarity and readability before revealing the model reference for faithfulness, completeness, uncertainty and unsupported-claim judgments. A separate 12-item repeat pass, balanced by condition, uses fresh blind IDs with prior answers hidden. The analysis reports paired condition contrasts, risk strata, C delivery source, frozen-verifier comparisons and intra-reviewer repeat consistency. Bootstrap intervals resample whole admissions or fictional profiles.
+One project-familiar reviewer completed all 72 primary ratings and all 12 repeat ratings. The local review tool collected clarity and readability before revealing the model reference for faithfulness, completeness, uncertainty and unsupported-claim judgments. The repeat pass used fresh blind IDs after a gap of approximately three days. The paired A/B/C analysis uses the 72 primary ratings. Bootstrap intervals resample whole admissions or fictional profiles.
 
-Use `setup` to validate the frozen source and optionally create worksheets, `review` to open saved progress and aggregates read-only, `analyze` for locked annotations, and `fictional` for offline software validation. The private worksheets, reference files, annotations and crosswalk stay outside Git with owner-only permissions. The setup target is 72 primary annotations and 12 repeats. Ratings remain pending until the reviewer completes them.
+The reviewer judged grounded drafts more faithful than baseline explanations. Verified delivery scored lower on readability than the grounded drafts. The optional synthetic human evaluation was left disabled. See the [whole-condition summary](results_synthesis/v2/tables/06_human_ratings.csv) and [intra-reviewer repeat summary](results_synthesis/v2/tables/06b_human_repeat_consistency.csv).
+
+Use `setup` to validate the frozen source and optionally create worksheets, `review` to open saved progress read-only, `analyze` for locked annotations, and `fictional` for offline software validation. The private worksheets, reference files, annotations and crosswalk stay outside Git with owner-only permissions.
 
 Prior project familiarity and recognizable fallback phrasing can influence judgments despite condition-label blinding. A single reviewer provides no inter-reviewer reliability estimate. Repeat ratings address stability within that reviewer. The study is exploratory and does not establish clinical usability or definitive clinical ground truth.
 
@@ -668,7 +670,7 @@ paired comparisons and bootstrap intervals. The synthesis is an analysis of comp
 | 2 | Original `checkpoint.json` and `llm-runs/experiment2-qwen3-primary/analysis-v1/` under the private MIMIC-IV root |
 | 3 | Private `llm-runs/experiment3-adversarial/qwen3-v1/` scenario, checkpoint, analysis and checksum index |
 | 4 | Committed `experiment4/v1/` challenge, benchmark analysis and public `results/live_annotation_summary.json` |
-| 5 | Owner-only `experiment5-private-v1/` locked primary review packet and checksummed `results-v1` snapshot |
+| 5 | Owner-only `experiment5-private-v1/` locked primary and repeat ratings, with checksummed `results-v2` snapshot |
 
 Use the existing HRP environment (`uv sync --locked --python 3.12`) and
 the HRP Python kernel. The private MIMIC-IV root defaults to
@@ -689,7 +691,7 @@ of the Experiment 5 study directory.
 uv run --locked python src/results_synthesis.py review
 uv run --locked python src/results_synthesis.py validate
 uv run --locked python src/results_synthesis.py fictional
-uv run --locked python src/results_synthesis.py export --version v1
+uv run --locked python src/results_synthesis.py export --human-version results-v2 --version v3
 uv run --locked python -m unittest discover -s tests
 ```
 
@@ -702,15 +704,16 @@ Experiment 5 verifies the index, study manifest, annotation checksum and primary
 Matplotlib can initialize its normal user or temporary font cache.
 
 The Experiment 5 results directory must accompany the authorized study packet.
-Primary ratings can be reviewed while repeats are pending. After 12 repeats are recorded
-and locked, make a new private results snapshot with the existing Experiment 5 CLI
-and select it via `HUMAN_VERSION` or `--human-version`. Notebook 07 checks that the
-new snapshot preserves the primary results. Use a new synthesis version for each export.
+Notebook 07 and the synthesis CLI default to the completed `results-v2` snapshot.
+Validation checks that its primary results match `results-v1`. Use a new synthesis
+version for each export.
 
-The [v1 bundle](results_synthesis/v1/README.md) contains the report figures, CSV tables,
-the master hypothesis-results table, `master_results.json`, a source manifest, and a
-checksum index. The public Experiment 5 table and chart use broad whole-condition
-faithfulness bands and rounded text ratings. Exact small cells, matched contrasts,
+The [v2 bundle](results_synthesis/v2/README.md) contains report figures, CSV tables,
+the hypothesis summary, `master_results.json`, a source manifest and a checksum index.
+It adds the full-pass repeat summary while preserving the paired primary results.
+The [v1 bundle](results_synthesis/v1/README.md) documents the primary-only snapshot.
+The public Experiment 5 outputs use broad faithfulness and repeat agreement bands,
+rounded text ratings and rounded weighted kappa. Exact small cells, matched contrasts,
 delivery-source breakdowns and verifier cross-tabulations are for authorized local review.
 Clear executed notebook outputs before sharing the notebook.
 [PhysioNet MIMIC-IV data use agreement](https://physionet.org/content/mimiciv/view-dua/3.1/)

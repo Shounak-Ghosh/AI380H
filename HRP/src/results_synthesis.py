@@ -50,7 +50,7 @@ class Sources:
     experiment2_analysis: Path | None = None
     experiment3_run: Path | None = None
     human_directory: Path = DEFAULT_ROOT / "experiment5-private-v1"
-    human_version: str = "results-v1"
+    human_version: str = "results-v2"
 
     @property
     def models(self):
@@ -701,10 +701,26 @@ def rate_band(rate):
     return f"{lower}–{lower + 20}%"
 
 
+def public_repeat_rows(consistency):
+    """Project whole-pass repeat statistics without exact outcome cells or linkage."""
+    rows = []
+    for field in (FAITH, "completeness", CLEAR, READ):
+        metric = consistency[field]
+        exact = metric.get("exact_agreement_percent")
+        over_one = metric.get("more_than_one_point_percent")
+        kappa = metric.get("weighted_kappa", {}).get("quadratic_weighted_cohens_kappa")
+        rows.append(dict(outcome=field, repeat_pass_completed=consistency["completed"],
+                         repeat_pass_target=consistency["target"],
+                         exact_agreement_band=rate_band(exact / 100) if exact is not None else None,
+                         more_than_one_point_band=rate_band(over_one / 100) if over_one is not None else None,
+                         weighted_kappa_rounded_tenth=round(kappa, 1) if kappa is not None else None))
+    return rows
+
+
 def report_tables(study):
     """Publication projection. Keep small human outcome cells and linked contrasts local."""
     e1, e2, e3, e4, e5 = (study.data[i] for i in UNITS)
-    return {
+    tables = {
         "01_design": [{k: r.get(k) for k in ("experiment", "dataset", "design", "unit", "observations", "records")}
                       for r in study.provenance],
         "02_model_performance": e1["performance"],
@@ -722,6 +738,9 @@ def report_tables(study):
         "06_human_ratings": coarsened_human_rows(e5),
         "07_hypothesis_results": hypothesis_rows(study, public=True),
     }
+    if e5["repeat_consistency"] is not None:
+        tables["06b_human_repeat_consistency"] = public_repeat_rows(e5["repeat_consistency"])
+    return tables
 
 
 def _write_json(path, data):
@@ -762,13 +781,19 @@ def export_study(study, root=ROOT / "results_synthesis", version="v1"):
             _write_json(stage / "hypothesis_summary.json", tables["07_hypothesis_results"])
             _write_json(stage / "source_manifest.json", dict(version=version, analysis=VERSION, sources=study.provenance))
             captions = public_figures(study, tables, stage / "figures")
+            repeat_note = (
+                "The repeat table summarizes the full single-reviewer repeat pass. Agreement and rating "
+                "changes use the same 20 percentage-point bands. Weighted kappa is rounded to one decimal. "
+                "Repeat ratings stay separate from the paired condition results.\n\n"
+                if "06b_human_repeat_consistency" in tables else ""
+            )
             (stage / "README.md").write_text(
                 "# Frozen HRP results synthesis\n\n"
                 "Notebook 07 integrates five previous experiments. This is an aggregate report bundle. "
                 "Exact human outcome counts, paired intervals, risk and delivery subgroups, and human–verifier "
                 "cross-tabulations are available in authorized local review. Public human faithfulness is binned "
                 "in 20 percentage-point bands (lower bound included, upper excluded except 100%). "
-                "Text ratings are rounded to the nearest half-point. Tables retain separate study denominators.\n\n"
+                "Text ratings are rounded to the nearest half-point. Tables retain separate study denominators.\n\n" + repeat_note +
                 "## Figure captions\n\n" + "\n\n".join(f"**{name}** — {caption}" for name, caption in captions.items()) +
                 "\n", encoding="utf-8")
             _write_json(stage / "output_index.json", {
@@ -805,8 +830,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=MODES, nargs="?", default="review")
     parser.add_argument("--human-directory", type=Path, default=Sources().human_directory)
-    parser.add_argument("--human-version", default="results-v1")
-    parser.add_argument("--version", default="v1")
+    parser.add_argument("--human-version", default=Sources().human_version)
+    parser.add_argument("--version", default="v2")
     parser.add_argument("--output-root", type=Path)
     args = parser.parse_args()
     try:

@@ -1,5 +1,7 @@
 # Experiment 5 reviewer guide
 
+The primary and repeat passes are complete. See the [repository results bundle](../results_synthesis/v2/README.md) for the aggregate summaries. Authorized local review uses the private `results-v2` snapshot.
+
 Use [the rubric](rubric.md), [protocol](protocol.md) and [fictional calibration set](calibration.md) before opening the primary review. Work in a local terminal from `HRP`.
 
 ```bash

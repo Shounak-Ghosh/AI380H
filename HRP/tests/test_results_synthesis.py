@@ -177,6 +177,22 @@ class AggregateTests(unittest.TestCase):
         self.assertIsNone(pending[synthesis.FAITH]["exact_agreement_percent"])
         self.assertIn("pending", synthesis.PENDING)
 
+    def test_public_repeat_projection_uses_whole_pass_bands_and_rounded_kappa(self):
+        from human_evaluation_analysis import repeat_consistency
+
+        consistency = repeat_consistency([], [])
+        consistency.update(completed=12, private_notes="REDACT-ME")
+        consistency[synthesis.FAITH].update(exact_matches=10, exact_agreement_percent=100 * 10 / 12)
+        metric = consistency[synthesis.READ]
+        metric["more_than_one_point_percent"] = 0.0
+        metric["weighted_kappa"]["quadratic_weighted_cohens_kappa"] = 0.85542169
+        rows = {row["outcome"]: row for row in synthesis.public_repeat_rows(consistency)}
+        self.assertEqual(rows[synthesis.FAITH]["exact_agreement_band"], "80–100%")
+        self.assertEqual(rows[synthesis.READ]["weighted_kappa_rounded_tenth"], 0.9)
+        self.assertEqual(rows[synthesis.READ]["more_than_one_point_band"], "0–20%")
+        self.assertNotIn("exact_matches", json.dumps(rows))
+        self.assertNotIn("REDACT-ME", json.dumps(rows))
+
     def test_fictional_figure_is_deterministic(self):
         a, b = (figure_bytes(fictional_figure(self.study)) for _ in range(2))
         self.assertTrue(a.startswith(b"\x89PNG"))
